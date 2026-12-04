@@ -163,15 +163,23 @@ public final class AstroGuns {
         return !(e instanceof ServerPlayer sp && sp.isCreative());
     }
 
+    private static java.lang.reflect.Field IFRAMES;
+    private static void resetIFrames(Entity e) {
+        try {
+            if (IFRAMES == null) { IFRAMES = Entity.class.getDeclaredField("invulnerableTime"); IFRAMES.setAccessible(true); }
+            IFRAMES.setInt(e, 0);
+        } catch (Throwable ignored) { }
+    }
+
     private static void damage(ServerLevel level, Entity target, float amount, UUID shooter, boolean resetIFrames) {
-        if (resetIFrames) target.invulnerableTime = 0;
+        if (resetIFrames) resetIFrames(target);
         run(level.getServer(), "damage " + target.getStringUUID() + " " + f(amount) + " minecraft:player_attack"
                 + (shooter != null ? " by " + shooter : ""));
     }
 
     private static void push(Entity e, Vec3 v) {
-        e.setDeltaMovement(v);
-        e.hurtMarked = true;
+        e.setDeltaMovement(Vec3.ZERO);
+        e.push(v.x, v.y, v.z);
         if (e instanceof ServerPlayer sp) sp.connection.send(new ClientboundSetEntityMotionPacket(sp));
     }
 
